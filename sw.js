@@ -1,5 +1,5 @@
 /* Cofre Digital: busca a versão nova primeiro; sem internet, usa a cópia salva. */
-const CACHE = 'cofre-v1';
+const CACHE = 'cofre-v2';
 const ARQUIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

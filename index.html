@@ -45,6 +45,7 @@ button:disabled{opacity:.55;cursor:default}
 .pin .t{min-height:62px;font-size:24px}
 .pin .longa{font-size:16px}
 .pontos{letter-spacing:.2em}
+#sinc{font-size:14px;color:#453C63}
 .bloco{background:var(--papel);border-radius:18px;padding:16px}
 dl{margin:0;display:grid;gap:10px}
 dl div{display:flex;justify-content:space-between;gap:14px}
@@ -88,7 +89,8 @@ const dia = d => d.split('-').reverse().join('/');
 const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const guarda = (k, v) => { try { v === undefined ? 0 : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
 const NOMES = { concluido: 'Concluído', vencido: 'Prazo vencido', quebrado: 'Quebrado' };
-let token = guarda('cofre_token'), E = null, pin = '', ocupado = false, relogio;
+let token = guarda('cofre_token'), E = null, pin = '', ocupado = false, relogio, vez = 0, perguntando = false, conexao = '';
+const SINCRONIZA_MS = 10000;
 
 function toast(t) {
   const el = $('#toast'); el.textContent = t;
@@ -101,7 +103,7 @@ async function api(acao, dados = {}) {
   if (!API_URL) { toast('Falta colar o API_URL no index.html.'); return false; }
   if (ocupado) return false;
   if (!navigator.onLine) { toast('Sem internet. Nada foi alterado.'); return false; }
-  ocupado = true; travar(true);
+  ocupado = true; vez++; travar(true);
   const corte = new AbortController(), tempo = setTimeout(() => corte.abort(), 30000);
   try {
     const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ acao, token, ...dados }), signal: corte.signal });
@@ -112,12 +114,43 @@ async function api(acao, dados = {}) {
     }
     E = j.dados;
     if (E.token) { token = E.token; guarda('cofre_token', token); delete E.token; }
-    guarda('cofre_estado', JSON.stringify(E));
+    guarda('cofre_estado', JSON.stringify(E)); situacao('Sincronizado');
     return true;
   } catch (e) {
     toast('O cofre não respondeu. Toque em Atualizar para conferir antes de repetir.'); return false;
   } finally { clearTimeout(tempo); ocupado = false; travar(false); }
 }
+function situacao(t) { conexao = t; const el = $('#sinc'); if (el && el.textContent !== t) el.textContent = t; }
+
+/* Sincronização automática: pergunta à planilha sem travar a tela. */
+async function sincronizar() {
+  const form = $('#novo');
+  if (!API_URL || !token || !E || ocupado || perguntando || jan.open || document.hidden) return;
+  if (!navigator.onLine) return situacao('Sem internet');
+  perguntando = true;
+  const minha = vez, corte = new AbortController(), tempo = setTimeout(() => corte.abort(), 20000);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ acao: 'estado', token }), signal: corte.signal });
+    const j = await r.json();
+    if (minha !== vez || !token) return;
+    if (!j.ok) { if (j.sessao) { sair(); toast(j.erro); } else situacao('Tentando sincronizar…'); return; }
+    situacao('Sincronizado');
+    const novo = JSON.stringify(j.dados);
+    if (novo === JSON.stringify(E) || jan.open || (form && form.contains(document.activeElement))) return;
+    const digitado = form && form.isConnected ? Object.fromEntries(new FormData(form)) : null, y = scrollY;
+    E = j.dados; guarda('cofre_estado', novo); tela();
+    const f = $('#novo');
+    if (f && digitado) { for (const k in digitado) f.elements[k].value = digitado[k]; intervalos(); }
+    scrollTo(0, y); toast('Cofre atualizado.');
+  } catch (e) { if (minha === vez) situacao(navigator.onLine ? 'Tentando sincronizar…' : 'Sem internet'); }
+  finally { clearTimeout(tempo); perguntando = false; }
+}
+setInterval(sincronizar, SINCRONIZA_MS);
+document.addEventListener('visibilitychange', sincronizar);
+addEventListener('online', sincronizar);
+addEventListener('offline', () => situacao('Sem internet'));
+jan.addEventListener('close', () => setTimeout(sincronizar, 300));
+
 function travar(sim) {
   document.querySelectorAll('button').forEach(b => {
     if (sim) { if (!b.disabled) { b.disabled = true; b.dataset.tr = 1; } }
@@ -152,7 +185,7 @@ async function digitar(v) {
   }
 }
 
-const topo = t => `<header><h1>${esc(t)}</h1><button class="link" data-f="atualizar">Atualizar</button></header>`;
+const topo = t => `<header><div><h1>${esc(t)}</h1><small id="sinc">${conexao}</small></div><button class="link" data-f="atualizar">Atualizar</button></header>`;
 const soma = (vs, s) => vs.filter(v => v.s === s).reduce((a, v) => a + v.v, 0);
 
 function tela() {
@@ -160,17 +193,28 @@ function tela() {
   app.innerHTML = (c ? telaCofre(c, dono) : dono ? telaNovo() : topo('Cofre Digital') + '<section class="bloco"><h2>Nenhum cofre aberto</h2><p>Quando o dono criar um cofre, ele aparece aqui.</p></section>')
     + (dono ? '' : `<section class="bloco pilha"><h2 style="margin:0">Sua chave Pix</h2>${E.pix ? `<div class="chave">${esc(E.pix)}</div>` : '<p>Cadastre a chave para o dono poder depositar.</p>'}<button class="${E.pix ? 'leve' : 'acao'}" data-f="pix">${E.pix ? 'Trocar chave' : 'Cadastrar chave'}</button></section>`)
     + telaReserva()
-    + `<div style="display:flex;justify-content:space-between"><button class="link" data-f="trocar">Trocar meu PIN</button><button class="link" data-f="sair">Sair</button></div>`;
+    + `<div style="display:flex;justify-content:space-between"><button class="link" data-f="trocar">Trocar meu PIN</button><button class="link" data-f="sair">Sair</button></div><p style="text-align:center;font-size:14px">Versão 1.1</p>`;
 }
 
+/* Do dia de hoje até a data da meta, contando os dois dias. */
+function cadencia(n, prazo) {
+  const total = dias(E.hoje, prazo) + 1;
+  if (!(total > 1)) return 'escolha a data';
+  const x = Math.floor(total / n);
+  return x < 1 ? 'mais de 1 por dia' : x === 1 ? '1 por dia' : '1 a cada ' + x + ' dias';
+}
+function intervalos() {
+  const f = $('#novo'); if (!f) return;
+  for (const o of f.elements.quantidade.options) o.textContent = o.value + ' teclas · ' + cadencia(+o.value, f.elements.prazo.value);
+}
 function telaNovo() {
   const d = new Date(Date.parse(E.hoje) + 30 * 864e5).toISOString().slice(0, 10), min = new Date(Date.parse(E.hoje) + 864e5).toISOString().slice(0, 10);
   return topo('Novo cofre') + `${E.pix ? '' : '<p class="aviso">Você já pode criar o cofre. Para depositar, o guardião precisa entrar e cadastrar a chave Pix.</p>'}
   <form class="bloco pilha" id="novo">
   <label>Nome do cofre<input name="nome" maxlength="40" required placeholder="Ex.: Viagem"></label>
   <label>Meta em reais<input name="meta" type="number" inputmode="numeric" min="10" max="100000" step="1" value="300" required></label>
-  <label>Quantidade de teclas<select name="quantidade"><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
   <label>Data da meta<input name="prazo" type="date" value="${d}" min="${min}" required></label>
+  <label>Quantidade de teclas<select name="quantidade">${[10, 20, 30, 50].map(n => `<option value="${n}" ${n === 20 ? 'selected' : ''}>${n} teclas · ${cadencia(n, d)}</option>`).join('')}</select></label>
   <p>Concluiu até a data: <b>+${E.bonusPct}%</b>. Quebrou antes: <b>−${E.multaPct}%</b> do que guardou.</p>
   <button class="acao">Criar cofre</button></form>`;
 }
@@ -252,6 +296,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'fpix') fazer('salvarPix', d, 'Chave salva.');
   if (e.target.id === 'fpin') fazer('trocarPin', d, 'PIN trocado.');
 });
+document.addEventListener('input', e => { if (e.target.name === 'prazo') intervalos(); });
 document.addEventListener('keydown', e => {
   if (E || jan.open || e.ctrlKey || e.metaKey) return;
   if (/^\d$/.test(e.key)) digitar(e.key); else if (e.key === 'Backspace') digitar('Apagar');
