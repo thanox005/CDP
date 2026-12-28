@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cofre Digital</title>
+<meta name="theme-color" content="#CFC8F2">
+<meta name="description" content="Marque os valores, junte a meta e só abra o cofre no fim.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{--fundo:#CFC8F2;--tinta:#1C1730;--corpo:#2C2547;--tecla:#4A4070;--visor:#0B2418;--verde:#5BF29A;--ambar:#FFB84D;--papel:#F5F2FF;--perigo:#B3261E}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--fundo);color:var(--tinta);font:500 16px/1.45 'Space Grotesk',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:480px;margin:0 auto;padding:16px 14px 48px;display:grid;gap:18px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+h1{font-size:24px;line-height:1.15;margin:0;overflow-wrap:anywhere}
+h2{font-size:18px;margin:0 0 8px}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:10px 16px;font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #6A3DF0;outline-offset:2px}
+.cofre{background:var(--corpo);border:8px solid var(--tinta);border-radius:30px;padding:16px;display:grid;gap:14px;box-shadow:0 10px 0 #B0A6DE}
+.visor{background:var(--visor);color:var(--verde);border-radius:12px;padding:12px 16px;min-height:84px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.visor strong{font-size:clamp(28px,10vw,44px);line-height:1;white-space:nowrap}
+.visor span{text-align:right;font-size:15px;line-height:1.3}
+.teclas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.t{position:relative;min-height:54px;padding:0;background:var(--tecla);color:#fff;font-size:20px;border-radius:11px}
+.t.longa{font-size:14px}
+.t:active{transform:translateY(2px)}
+.t.marcado{background:var(--ambar);color:var(--tinta)}
+.t.confirmado{background:var(--verde);color:var(--visor)}
+.t.marcado::after,.t.confirmado::after{content:"";position:absolute;right:5px;top:5px;width:12px;height:12px;background:linear-gradient(45deg,transparent 41%,currentColor 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,currentColor 41% 59%,transparent 59%)}
+.t:disabled{opacity:1}
+.base{display:flex;align-items:center;gap:14px}
+.barra{flex:1;height:18px;border-radius:9px;background:var(--tinta);overflow:hidden;display:flex}
+.barra i{display:block;height:100%;transition:width .5s}
+.cadeado{width:34px;height:38px;flex:none}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#E4DEFA}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+.pin{grid-template-columns:repeat(3,1fr)}
+.pin .t{min-height:62px;font-size:24px}
+.pin .longa{font-size:16px}
+.pontos{letter-spacing:.2em}
+.bloco{background:var(--papel);border-radius:18px;padding:16px}
+dl{margin:0;display:grid;gap:10px}
+dl div{display:flex;justify-content:space-between;gap:14px}
+dt{color:#51496B}dd{margin:0;font-weight:700;text-align:right}
+.acao{background:var(--tinta);color:#fff;width:100%}
+.ok{background:var(--verde);color:var(--visor);width:100%}
+.leve{background:#E2DBFA;width:100%}
+.ruim{background:var(--perigo);color:#fff;width:100%}
+.link{background:none;padding:8px 4px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.pilha{display:grid;gap:10px}
+.aviso{background:#FFE3B0;border-radius:14px;padding:12px 14px}
+label{display:grid;gap:6px;font-weight:700}
+input,select{width:100%;min-height:48px;border:2px solid #8D82B5;border-radius:12px;background:#fff;padding:8px 12px;font-weight:500}
+.chave{background:#fff;border:2px dashed #8D82B5;border-radius:12px;padding:12px;overflow-wrap:anywhere;font-weight:700}
+.grande{font-size:36px;font-weight:700;line-height:1.1}
+dialog{border:0;border-radius:22px;padding:22px;width:min(420px,calc(100vw - 28px));background:var(--papel);color:inherit}
+dialog::backdrop{background:#1C1730B8}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.hist li{display:flex;justify-content:space-between;gap:12px}
+.hist small{display:block;font-size:14px;color:#51496B}
+#toast{position:fixed;inset:auto auto calc(20px + env(safe-area-inset-bottom)) 50%;margin:0;border:0;transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:12px;padding:12px 16px;width:max-content;max-width:calc(100vw - 32px)}
+#toast:empty{display:none}
+.treme{animation:treme .35s}
+@keyframes treme{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="janela" aria-labelledby="jt"></dialog>
+<div id="toast" role="status" popover="manual"></div>
+
+<script>
+/* >>> Endereço do App da Web (termina em /exec) <<< */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxJXlhAMPFbvtlC65tsYkp8cl2xoZzOaYXTmr4uhUNaUBjw77UwlcQt2U6oJAGYlwah/exec';
+
+const $ = s => document.querySelector(s), app = $('#app'), jan = $('#janela');
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rs = c => 'R$ ' + (c / 100).toLocaleString('pt-BR', c % 100 ? { minimumFractionDigits: 2 } : {});
+const dia = d => d.split('-').reverse().join('/');
+const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const guarda = (k, v) => { try { v === undefined ? 0 : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return localStorage.getItem(k); } catch (e) { return null; } };
+const NOMES = { concluido: 'Concluído', vencido: 'Prazo vencido', quebrado: 'Quebrado' };
+let token = guarda('cofre_token'), E = null, pin = '', ocupado = false, relogio;
+
+function toast(t) {
+  const el = $('#toast'); el.textContent = t;
+  try { el.hidePopover(); } catch (e) {}
+  try { el.showPopover(); } catch (e) {}
+  clearTimeout(relogio); relogio = setTimeout(() => { el.textContent = ''; try { el.hidePopover(); } catch (e) {} }, 4500);
+}
+
+async function api(acao, dados = {}) {
+  if (!API_URL) { toast('Falta colar o API_URL no index.html.'); return false; }
+  if (ocupado) return false;
+  if (!navigator.onLine) { toast('Sem internet. Nada foi alterado.'); return false; }
+  ocupado = true; travar(true);
+  const corte = new AbortController(), tempo = setTimeout(() => corte.abort(), 30000);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ acao, token, ...dados }), signal: corte.signal });
+    const j = await r.json();
+    if (!j.ok) {
+      if (j.sessao) sair();
+      toast(j.erro); return false;
+    }
+    E = j.dados;
+    if (E.token) { token = E.token; guarda('cofre_token', token); delete E.token; }
+    guarda('cofre_estado', JSON.stringify(E));
+    return true;
+  } catch (e) {
+    toast('O cofre não respondeu. Toque em Atualizar para conferir antes de repetir.'); return false;
+  } finally { clearTimeout(tempo); ocupado = false; travar(false); }
+}
+function travar(sim) {
+  document.querySelectorAll('button').forEach(b => {
+    if (sim) { if (!b.disabled) { b.disabled = true; b.dataset.tr = 1; } }
+    else if (b.dataset.tr) { b.disabled = false; delete b.dataset.tr; }
+  });
+}
+function sair() { token = null; E = null; pin = ''; guarda('cofre_token', null); guarda('cofre_estado', null); if (jan.open) jan.close(); telaPin(); }
+async function fazer(acao, dados, msg) {
+  if (!await api(acao, dados)) return;
+  if (jan.open) jan.close();
+  tela(); if (msg) toast(msg);
+}
+function abrir(html) { jan.innerHTML = '<div class="pilha">' + html + '<button class="leve" data-f="fechar">Voltar</button></div>'; if (!jan.open) jan.showModal(); }
+
+/* ---------- Telas ---------- */
+function telaPin() {
+  app.innerHTML = `<header><h1>Cofre Digital</h1></header>
+  <section class="cofre" id="caixa"><div class="visor"><strong class="pontos" id="pontos" aria-live="polite" aria-label="${pin.length} de 6 números"></strong><span>PIN de<br>6 números</span></div>
+  <div class="teclas pin">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'Limpar', 0, 'Apagar'].map(n => `<button class="t ${isNaN(n) ? 'longa' : ''}" data-f="pin" data-v="${n}">${n}</button>`).join('')}</div></section>
+  <p>Dono e guardião entram por aqui. Cada um tem o seu PIN.</p>
+  ${API_URL ? '' : '<p class="aviso">Falta colar o endereço do Apps Script em <b>API_URL</b>, no index.html.</p>'}`;
+  pontos();
+}
+function pontos() { const p = $('#pontos'); if (p) { p.textContent = '●'.repeat(pin.length) + '○'.repeat(6 - pin.length); p.style.fontSize = '24px'; p.setAttribute('aria-label', pin.length + ' de 6 números'); } }
+async function digitar(v) {
+  if (ocupado) return;
+  if (v === 'Limpar') pin = ''; else if (v === 'Apagar') pin = pin.slice(0, -1); else if (pin.length < 6) pin += v;
+  pontos();
+  if (pin.length === 6) {
+    const p = pin, certo = await api('login', { pin: p }); pin = '';
+    if (certo) tela(); else { pontos(); const c = $('#caixa'); c.classList.remove('treme'); void c.offsetWidth; c.classList.add('treme'); }
+  }
+}
+
+const topo = t => `<header><h1>${esc(t)}</h1><button class="link" data-f="atualizar">Atualizar</button></header>`;
+const soma = (vs, s) => vs.filter(v => v.s === s).reduce((a, v) => a + v.v, 0);
+
+function tela() {
+  const c = E.cofre, dono = E.perfil === 'dono';
+  app.innerHTML = (c ? telaCofre(c, dono) : dono ? telaNovo() : topo('Cofre Digital') + '<section class="bloco"><h2>Nenhum cofre aberto</h2><p>Quando o dono criar um cofre, ele aparece aqui.</p></section>')
+    + (dono ? '' : `<section class="bloco pilha"><h2 style="margin:0">Sua chave Pix</h2>${E.pix ? `<div class="chave">${esc(E.pix)}</div>` : '<p>Cadastre a chave para o dono poder depositar.</p>'}<button class="${E.pix ? 'leve' : 'acao'}" data-f="pix">${E.pix ? 'Trocar chave' : 'Cadastrar chave'}</button></section>`)
+    + telaReserva()
+    + `<div style="display:flex;justify-content:space-between"><button class="link" data-f="trocar">Trocar meu PIN</button><button class="link" data-f="sair">Sair</button></div>`;
+}
+
+function telaNovo() {
+  const d = new Date(Date.parse(E.hoje) + 30 * 864e5).toISOString().slice(0, 10), min = new Date(Date.parse(E.hoje) + 864e5).toISOString().slice(0, 10);
+  return topo('Novo cofre') + `${E.pix ? '' : '<p class="aviso">Você já pode criar o cofre. Para depositar, o guardião precisa entrar e cadastrar a chave Pix.</p>'}
+  <form class="bloco pilha" id="novo">
+  <label>Nome do cofre<input name="nome" maxlength="40" required placeholder="Ex.: Viagem"></label>
+  <label>Meta em reais<input name="meta" type="number" inputmode="numeric" min="10" max="100000" step="1" value="300" required></label>
+  <label>Quantidade de teclas<select name="quantidade"><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
+  <label>Data da meta<input name="prazo" type="date" value="${d}" min="${min}" required></label>
+  <p>Concluiu até a data: <b>+${E.bonusPct}%</b>. Quebrou antes: <b>−${E.multaPct}%</b> do que guardou.</p>
+  <button class="acao">Criar cofre</button></form>`;
+}
+
+function telaCofre(c, dono) {
+  const conf = soma(c.valores, 'confirmado'), marc = soma(c.valores, 'marcado'), tot = conf + marc, ativo = c.status === 'ativo';
+  const falta = c.meta - tot, resta = dias(E.hoje, c.prazo), k = c.conta, tudo = conf === c.meta;
+  const esperado = c.meta * Math.min(1, dias(c.inicio, E.hoje) / dias(c.inicio, c.prazo)), atraso = Math.round((esperado - tot) / 100) * 100;
+  const ritmo = tot >= c.meta ? 'Meta completa' : resta < 0 ? 'Prazo encerrado' : atraso > 0 ? rs(atraso) + ' atrás' : 'Em dia';
+  const teclas = c.valores.map(v => {
+    const pode = ativo && (dono ? v.s !== 'confirmado' : v.s === 'marcado');
+    const st = { livre: 'livre', marcado: 'aguardando o guardião', confirmado: 'confirmado' }[v.s];
+    return `<button class="t ${v.s} ${v.v >= 1e5 ? 'longa' : ''}" data-f="tecla" data-v="${v.p}" ${pode ? '' : 'disabled'} aria-label="${rs(v.v)}, ${st}">${(v.v / 100).toLocaleString('pt-BR')}</button>`;
+  }).join('');
+  let acoes = '';
+  if (!ativo) acoes = dono
+    ? `<section class="bloco pilha"><h2 style="margin:0">Devolução pedida</h2><p class="grande">${rs(k.liquido)}</p><p>${conta(k)}</p><p>O guardião precisa enviar o Pix e marcar como pago.</p><button class="acao" data-f="avisar" data-v="devolver">Avisar o guardião</button><button class="leve" data-f="cancelar">Desistir do pedido</button></section>`
+    : `<section class="bloco pilha"><h2 style="margin:0">Devolver ao dono</h2><p class="grande">${rs(k.liquido)}</p><p>${conta(k)}</p><button class="ok" data-f="pagar">Já enviei o Pix</button></section>`;
+  else if (!dono && marc) acoes = `<section class="bloco pilha"><h2 style="margin:0">Confira no seu banco</h2><p>O dono marcou <b>${rs(marc)}</b>. Confirme só o que caiu na conta.</p><button class="ok" data-f="todos">Recebi tudo: ${rs(marc)}</button><p>Faltou algum? Toque na tecla laranja.</p></section>`;
+  else if (dono) acoes = tudo || k.tipo === 'vencido'
+    ? `<button class="ok" data-f="abrir">${k.tipo === 'concluido' ? 'Abrir o cofre' : 'Pedir devolução'}: ${rs(k.liquido)}</button>`
+    : marc ? `<button class="acao" data-f="avisar" data-v="conferir">Avisar o guardião no WhatsApp</button>` : '';
+  return topo(c.nome) + `<section class="cofre">
+  <div class="visor"><strong>${rs(tot)}</strong><span>${falta ? 'faltam<br>' + rs(falta) : 'meta<br>completa'}</span></div>
+  <div class="teclas">${teclas}</div>
+  <div class="base"><div class="barra" role="img" aria-label="${Math.floor(tot / c.meta * 100)}% da meta"><i style="width:${conf / c.meta * 100}%;background:var(--verde)"></i><i style="width:${marc / c.meta * 100}%;background:var(--ambar)"></i></div>
+  <svg class="cadeado ${tudo ? 'aberto' : ''}" viewBox="0 0 34 38" aria-hidden="true"><path d="${tudo ? 'M9 18v-8a8 8 0 0 1 16 0v2' : 'M9 18v-7a8 8 0 0 1 16 0v7'}" fill="none" stroke="${tudo ? '#5BF29A' : '#FFB84D'}" stroke-width="4"/><rect x="3" y="17" width="28" height="19" rx="4" fill="${tudo ? '#5BF29A' : '#FFB84D'}"/></svg></div>
+  <div class="legenda"><span><i style="background:var(--ambar)"></i>Aguardando guardião</span><span><i style="background:var(--verde)"></i>Confirmado</span></div></section>
+  ${acoes}
+  <section class="bloco"><dl><div><dt>Data da meta</dt><dd>${dia(c.prazo)}</dd></div><div><dt>Tempo</dt><dd>${resta > 1 ? 'faltam ' + resta + ' dias' : resta === 1 ? 'falta 1 dia' : resta === 0 ? 'termina hoje' : 'prazo encerrado'}</dd></div><div><dt>Ritmo</dt><dd>${ritmo}</dd></div><div><dt>Confirmado</dt><dd>${rs(conf)}</dd></div>${k.tipo === 'vencido' ? '' : `<div><dt>Prêmio ao concluir</dt><dd>+${rs(Math.round(c.meta * E.bonusPct / 100))}</dd></div>`}</dl></section>
+  ${dono && ativo && !tudo && k.tipo === 'quebrado' ? '<button class="link" data-f="quebrar" style="color:#8C1610">Quebrar o cofre antes da hora</button>' : ''}`;
+}
+const conta = k => k.ajuste > 0 ? `${rs(k.bruto)} guardados + ${rs(k.ajuste)} de bônus` : k.ajuste < 0 ? `${rs(k.bruto)} guardados − ${rs(-k.ajuste)} de multa` : `${rs(k.bruto)} guardados, sem bônus e sem multa`;
+
+function telaReserva() {
+  const r = E.reserva;
+  return `<section class="bloco"><h2>Reserva</h2><p class="grande">${r < 0 ? '−' : ''}${rs(Math.abs(r))}</p><p>${r < 0 ? 'Bônus pagos do bolso, acima das multas.' : 'Multas recebidas menos bônus pagos.'}</p>
+  ${E.historico.length ? `<h2 style="margin-top:18px">Cofres encerrados</h2><ul class="hist">${E.historico.map(h => `<li><span><b>${esc(h.nome)}</b><small>${NOMES[h.tipo]} em ${dia(h.em)}</small></span><span style="text-align:right"><b>${rs(h.liquido)}</b><small>${h.ajuste > 0 ? '+' : h.ajuste < 0 ? '−' : ''}${rs(Math.abs(h.ajuste))}</small></span></li>`).join('')}</ul>` : ''}</section>`;
+}
+
+/* ---------- Ações ---------- */
+const F = {
+  pin: digitar, fechar: () => jan.close(), sair,
+  atualizar: () => fazer('estado', {}, 'Atualizado.'),
+  tecla(p) {
+    const v = E.cofre.valores.find(x => x.p === +p), t = `<h2 id="jt" style="margin:0">Tecla de ${rs(v.v)}</h2>`;
+    if (E.perfil === 'guardiao') return abrir(t + `<p>Este valor caiu na sua conta?</p><button class="ok" data-f="confirmar" data-v="${p}">Sim, recebi</button><button class="ruim" data-f="recusar" data-v="${p}">Não recebi</button>`);
+    if (v.s === 'marcado') return abrir(t + `<p>Marcada, aguardando o guardião. Se tocou errado, pode desfazer.</p><button class="ruim" data-f="desmarcar" data-v="${p}">Desfazer marcação</button>`);
+    if (!E.pix) return abrir(t + '<p>O guardião ainda não cadastrou a chave Pix. Peça para ele entrar no app com o PIN dele.</p>');
+    abrir(t + `<p>1. Envie <b>${rs(v.v)}</b> por Pix para o guardião:</p><div class="chave">${esc(E.pix)}</div><button class="leve" data-f="copiar">Copiar chave Pix</button><p>2. Depois de enviar, marque aqui:</p><button class="ok" data-f="marcar" data-v="${p}">Já fiz o Pix</button>`);
+  },
+  marcar: p => fazer('marcar', { posicao: +p }, 'X marcado. Falta o guardião confirmar.'),
+  desmarcar: p => fazer('desmarcar', { posicao: +p }, 'Marcação desfeita.'),
+  confirmar: p => fazer('confirmar', { posicoes: [+p] }, 'Recebimento confirmado.'),
+  recusar: p => fazer('recusar', { posicao: +p }, 'A tecla voltou a ficar livre.'),
+  todos: () => fazer('confirmar', { posicoes: E.cofre.valores.filter(v => v.s === 'marcado').map(v => v.p) }, 'Recebimentos confirmados.'),
+  async copiar() { try { await navigator.clipboard.writeText(E.pix); toast('Chave copiada.'); } catch (e) { toast('Não deu para copiar. Segure o dedo na chave.'); } },
+  avisar(q) {
+    const c = E.cofre, t = q === 'devolver' ? `Pedi a devolução do cofre "${c.nome}": ${rs(c.conta.liquido)}. Depois de enviar o Pix, marque no app: ` : `Fiz depósito de ${rs(soma(c.valores, 'marcado'))} no cofre "${c.nome}". Confira no banco e confirme no app: `;
+    window.open('https://wa.me/?text=' + encodeURIComponent(t + location.origin + location.pathname), '_blank', 'noopener');
+  },
+  quebrar() {
+    const k = E.cofre.conta;
+    if (soma(E.cofre.valores, 'marcado')) return abrir('<h2 id="jt" style="margin:0">Ainda não dá</h2><p>Há depósito aguardando o guardião. Ele precisa confirmar, ou você desfaz a marcação.</p>');
+    abrir(`<h2 id="jt" style="margin:0">Quebrar agora?</h2><dl><div><dt>Guardado</dt><dd>${rs(k.bruto)}</dd></div><div><dt>Multa de ${E.multaPct}%</dt><dd>−${rs(-k.ajuste)}</dd></div><div><dt>Bônus perdido</dt><dd>${rs(Math.round(E.cofre.meta * E.bonusPct / 100))}</dd></div><div><dt>Você recebe</dt><dd>${rs(k.liquido)}</dd></div></dl><button class="ruim" data-f="quebrar2">Quero quebrar</button>`);
+  },
+  quebrar2() { const k = E.cofre.conta; abrir(`<h2 id="jt" style="margin:0">Última confirmação</h2><p>${k.bruto ? `Você vai perder <b>${rs(-k.ajuste)}</b> de multa e receber <b>${rs(k.liquido)}</b>.` : 'O cofre está vazio e será encerrado sem multa.'}</p><button class="ruim" data-f="abrir">Quebrar o cofre</button>`); },
+  abrir: () => fazer('solicitar', { tipo: E.cofre.conta.tipo, liquido: E.cofre.conta.liquido }, 'Pedido registrado.'),
+  cancelar: () => fazer('cancelarSolicitacao', {}, 'Pedido cancelado. O cofre continua.'),
+  pagar() { const l = E.cofre.conta.liquido; abrir(`<h2 id="jt" style="margin:0">Pix de ${rs(l)} enviado?</h2><p>Depois de confirmar, o cofre é encerrado e não dá para voltar.</p><button class="ok" data-f="pagar2">Sim, encerrar o cofre</button>`); },
+  pagar2: () => fazer('pagar', { liquido: E.cofre.conta.liquido }, 'Cofre encerrado.'),
+  pix: () => abrir(`<h2 id="jt" style="margin:0">Chave Pix do guardião</h2><form class="pilha" id="fpix"><label>Chave<input name="pix" maxlength="80" minlength="5" required value="${esc(E.pix)}" autocomplete="off"></label><button class="ok">Salvar chave</button></form>`),
+  trocar: () => abrir(`<h2 id="jt" style="margin:0">Trocar meu PIN</h2><form class="pilha" id="fpin"><label>PIN atual<input name="atual" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label><label>PIN novo, com 6 números<input name="novo" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"></label><button class="ok">Salvar PIN</button></form>`)
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b && !b.disabled) F[b.dataset.f](b.dataset.v); });
+document.addEventListener('submit', e => {
+  e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  if (e.target.id === 'novo') fazer('criar', { ...d, meta: +d.meta, quantidade: +d.quantidade }, 'Cofre criado.');
+  if (e.target.id === 'fpix') fazer('salvarPix', d, 'Chave salva.');
+  if (e.target.id === 'fpin') fazer('trocarPin', d, 'PIN trocado.');
+});
+document.addEventListener('keydown', e => {
+  if (E || jan.open || e.ctrlKey || e.metaKey) return;
+  if (/^\d$/.test(e.key)) digitar(e.key); else if (e.key === 'Backspace') digitar('Apagar');
+});
+
+(async function () {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!token) return telaPin();
+  try { E = JSON.parse(guarda('cofre_estado')); } catch (e) {}
+  if (E) tela(); else app.innerHTML = '<p>Abrindo o cofre…</p>';
+  if (await api('estado')) tela(); else if (!E) telaPin();
+})();
+</script>
+</body>
+</html>
