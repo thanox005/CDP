@@ -1,9 +1,9 @@
-/* Cofre Digital: busca a versão nova primeiro; sem internet, usa a cópia salva. */
-const CACHE = 'cofre-v2';
+/* Cofre Digital: busca a versão nova primeiro; sem internet ou com sinal fraco, usa a cópia salva. */
+const CACHE = 'cofre-v3';
 const ARQUIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -12,8 +12,12 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  const salvo = () => caches.match(e.request, { ignoreSearch: true });
+  const rede = fetch(e.request).then(r => {
     if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  });
+  // 4 segundos sem resposta: mostra a cópia salva, se houver.
+  const demora = new Promise(ok => setTimeout(ok, 4000)).then(salvo).then(r => r || rede);
+  e.respondWith(Promise.race([rede, demora]).catch(() => salvo().then(r => r || Response.error())));
 });
